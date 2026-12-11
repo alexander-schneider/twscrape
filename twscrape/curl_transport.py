@@ -6,6 +6,9 @@ with a fingerprint that contradicts it (vladkens/twscrape#337, #363).
 """
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from urllib.parse import quote
 
 import httpx
@@ -36,14 +39,42 @@ SEARCH_PRODUCT_FILTERS = {
 }
 
 
+# The x.com page the caller's requests belong to (a profile, a tweet), sent as their referer; see referer_page.
+_REFERER_PAGE: ContextVar[str | None] = ContextVar("twscrape_referer_page", default=None)
+
+
+@contextmanager
+def referer_page(url: str) -> Iterator[None]:
+    """API calls made inside name `url` as their referer, as the web client does on that page (x.com's referrer
+    policy strict-origin-when-cross-origin sends the full page URL to x.com itself), e.g. a tweet's page for its
+    TweetDetail and a profile for its UserTweets."""
+    token = _REFERER_PAGE.set(url)
+    try:
+        yield
+    finally:
+        _REFERER_PAGE.reset(token)
+
+
+def _variables(url: httpx.URL) -> dict:
+    try:
+        variables = json.loads(url.params.get("variables") or "{}")
+    except ValueError:
+        return {}
+    return variables if isinstance(variables, dict) else {}
+
+
 def _api_referer(url: httpx.URL) -> str:
-    """The page the web client sits on: the search page for a search, the home page otherwise."""
+    """The page the web client sits on: the caller's page (referer_page), else the search page for a search, the
+    profile for a profile lookup, the home page otherwise."""
+    if page := _REFERER_PAGE.get():
+        return page
+    if url.path.endswith("/UserByScreenName"):
+        screen_name = _variables(url).get("screen_name")
+        if isinstance(screen_name, str) and screen_name:
+            return f"https://x.com/{quote(screen_name, safe='')}"
     if url.path.endswith("/SearchTimeline"):
-        try:
-            variables = json.loads(url.params.get("variables") or "{}")
-        except ValueError:
-            variables = {}
-        query = variables.get("rawQuery") if isinstance(variables, dict) else None
+        variables = _variables(url)
+        query = variables.get("rawQuery")
         if query:
             product = SEARCH_PRODUCT_FILTERS.get(str(variables.get("product")), "")
             encoded = quote(query, safe=ENCODE_URI_COMPONENT_SAFE)

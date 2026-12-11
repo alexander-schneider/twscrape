@@ -1,5 +1,5 @@
 from contextlib import aclosing
-from typing import Callable, Literal
+from typing import Callable, Literal, NamedTuple
 
 from httpx import Response
 
@@ -12,12 +12,12 @@ from .utils import encode_params, find_obj, get_by_path
 # OP_{NAME} – {NAME} should be same as second part of GQL ID (required to auto-update script)
 OP_SearchTimeline = "vLHjqbDv7TPFMBkIIO1nOA/SearchTimeline"
 OP_UserByRestId = "xvmVfRLmnr1alc5f2dib0Q/UserByRestId"
-OP_UserByScreenName = "Gb-d6r0vxPOADdG62OEBpQ/UserByScreenName"
-OP_TweetDetail = "dQDdKtt882nl-Km98FJGSQ/TweetDetail"
+OP_UserByScreenName = "AMIBMjtxEEATh4z8V9GtRg/UserByScreenName"
+OP_TweetDetail = "JSFuBgYJEe9FMyB4P9XwwA/TweetDetail"
 OP_Followers = "JNyQdTISpzCkj_1fqxDvFg/Followers"
 OP_Following = "qGZZDF3mp91q7X22s3HxpA/Following"
 OP_Retweeters = "ROjiuYueotTnWoI8m2YaiQ/Retweeters"
-OP_UserTweets = "SXVCYB8XHSS25nzIljNtZA/UserTweets"
+OP_UserTweets = "E7eWBVGTMe_rk9nrEymkCQ/UserTweets"
 OP_UserTweetsAndReplies = "qUpkZU6eN8MbtQb7rC_pYg/UserTweetsAndReplies"
 OP_ListLatestTweetsTimeline = "1LE3u14FJjPZUHKFGzos2g/ListLatestTweetsTimeline"
 OP_BlueVerifiedFollowers = "u3PkPbg--arppBcwNbF1ig/BlueVerifiedFollowers"
@@ -114,17 +114,178 @@ SEARCH_TIMELINE_FEATURES = {
     "responsive_web_enhance_cards_enabled": False,
 }
 
-USER_BY_SCREEN_NAME_FEATURES = {
-    "highlights_tweets_tab_ui_enabled": True,
-    "hidden_profile_likes_enabled": True,
+# TweetDetail, UserTweets and UserByScreenName go exactly as the x.com web client sends them
+# (tests/browser_capture: a browser capture of 2026-11-20 brought to the web client of 2026-12-11): each with its own
+# feature switches and field toggles in the web client's order, never merged with GQL_FEATURES, and the cursor of a
+# later page where the web client puts it. Any difference is a client fingerprint.
+TWEET_DETAIL_FEATURES = {
+    "rweb_video_screen_enabled": False,
+    "rweb_cashtags_enabled": True,
+    "profile_label_improvements_pcf_label_in_post_enabled": True,
+    "responsive_web_profile_redirect_enabled": True,
+    "rweb_tipjar_consumption_enabled": False,
+    "verified_phone_label_enabled": False,
     "creator_subscriptions_tweet_preview_api_enabled": True,
-    "hidden_profile_subscriptions_enabled": True,
-    "subscriptions_verification_info_verified_since_enabled": True,
-    "subscriptions_verification_info_is_identity_verified_enabled": False,
-    "responsive_web_twitter_article_notes_tab_enabled": False,
-    "subscriptions_feature_can_gift_premium": False,
-    "profile_label_improvements_pcf_label_in_post_enabled": False,
+    "responsive_web_graphql_timeline_navigation_enabled": True,
+    "premium_content_api_read_enabled": False,
+    "communities_web_enable_tweet_community_results_fetch": True,
+    "c9s_tweet_anatomy_moderator_badge_enabled": True,
+    "responsive_web_grok_analyze_button_fetch_trends_enabled": False,
+    "responsive_web_grok_analyze_post_followups_enabled": True,
+    "rweb_cashtags_composer_attachment_enabled": True,
+    "responsive_web_jetfuel_frame": True,
+    "rweb_sports_post_context_enabled": True,
+    "x_elections_post_context_enabled": True,
+    "responsive_web_grok_share_attachment_enabled": True,
+    "responsive_web_grok_annotations_enabled": True,
+    "articles_preview_enabled": True,
+    "responsive_web_edit_tweet_api_enabled": True,
+    "rweb_conversational_replies_downvote_enabled": False,
+    "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+    "view_counts_everywhere_api_enabled": True,
+    "longform_notetweets_consumption_enabled": True,
+    "responsive_web_twitter_article_tweet_consumption_enabled": True,
+    "content_disclosure_indicator_enabled": True,
+    "content_disclosure_ai_generated_indicator_enabled": True,
+    "responsive_web_grok_show_grok_translated_post": True,
+    "responsive_web_grok_analysis_button_from_backend": True,
+    "post_ctas_fetch_enabled": True,
+    "freedom_of_speech_not_reach_fetch_enabled": True,
+    "standardized_nudges_misinfo": True,
+    "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+    "longform_notetweets_rich_text_read_enabled": True,
+    "longform_notetweets_inline_media_enabled": False,
+    "responsive_web_nested_quote_preview_enabled": True,
+    "responsive_web_grok_image_annotation_enabled": True,
+    "responsive_web_grok_imagine_annotation_enabled": True,
+    "responsive_web_made_on_x_label_enabled": False,
+    "responsive_web_grok_community_note_auto_translation_is_enabled": True,
+    "responsive_web_enhance_cards_enabled": False,
 }
+
+TWEET_DETAIL_FIELD_TOGGLES = {
+    "withPayments": False,
+    "withDmBlocks": False,
+    "withArticleRichContentState": True,
+    "withArticlePlainText": False,
+    "withArticleSummaryText": True,
+    "withArticleVoiceOver": True,
+    "withGrokAnalyze": False,
+    "withDisallowedReplyControls": False,
+}
+
+USER_TWEETS_FEATURES = {
+    "rweb_video_screen_enabled": False,
+    "rweb_cashtags_enabled": True,
+    "profile_label_improvements_pcf_label_in_post_enabled": True,
+    "responsive_web_profile_redirect_enabled": True,
+    "rweb_tipjar_consumption_enabled": False,
+    "verified_phone_label_enabled": False,
+    "creator_subscriptions_tweet_preview_api_enabled": True,
+    "responsive_web_graphql_timeline_navigation_enabled": True,
+    "premium_content_api_read_enabled": False,
+    "communities_web_enable_tweet_community_results_fetch": True,
+    "c9s_tweet_anatomy_moderator_badge_enabled": True,
+    "responsive_web_grok_analyze_button_fetch_trends_enabled": False,
+    "responsive_web_grok_analyze_post_followups_enabled": True,
+    "rweb_cashtags_composer_attachment_enabled": True,
+    "responsive_web_jetfuel_frame": True,
+    "rweb_sports_post_context_enabled": True,
+    "x_elections_post_context_enabled": True,
+    "responsive_web_grok_share_attachment_enabled": True,
+    "responsive_web_grok_annotations_enabled": True,
+    "articles_preview_enabled": True,
+    "responsive_web_edit_tweet_api_enabled": True,
+    "rweb_conversational_replies_downvote_enabled": False,
+    "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+    "view_counts_everywhere_api_enabled": True,
+    "longform_notetweets_consumption_enabled": True,
+    "responsive_web_twitter_article_tweet_consumption_enabled": True,
+    "content_disclosure_indicator_enabled": True,
+    "content_disclosure_ai_generated_indicator_enabled": True,
+    "responsive_web_grok_show_grok_translated_post": True,
+    "responsive_web_grok_analysis_button_from_backend": True,
+    "post_ctas_fetch_enabled": False,
+    "freedom_of_speech_not_reach_fetch_enabled": True,
+    "standardized_nudges_misinfo": True,
+    "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+    "longform_notetweets_rich_text_read_enabled": True,
+    "longform_notetweets_inline_media_enabled": False,
+    "responsive_web_nested_quote_preview_enabled": True,
+    "responsive_web_grok_image_annotation_enabled": True,
+    "responsive_web_grok_imagine_annotation_enabled": True,
+    "responsive_web_made_on_x_label_enabled": False,
+    "responsive_web_grok_community_note_auto_translation_is_enabled": True,
+    "responsive_web_enhance_cards_enabled": False,
+}
+
+USER_TWEETS_FIELD_TOGGLES = {
+    "withPayments": False,
+    "withArticlePlainText": False,
+}
+
+USER_BY_SCREEN_NAME_FEATURES = {
+    "hidden_profile_subscriptions_enabled": True,
+    "profile_label_improvements_pcf_label_in_post_enabled": True,
+    "responsive_web_profile_redirect_enabled": True,
+    "rweb_tipjar_consumption_enabled": False,
+    "verified_phone_label_enabled": False,
+    "subscriptions_verification_info_is_identity_verified_enabled": True,
+    "subscriptions_verification_info_verified_since_enabled": True,
+    "highlights_tweets_tab_ui_enabled": True,
+    "responsive_web_twitter_article_notes_tab_enabled": True,
+    "subscriptions_feature_can_gift_premium": False,
+    "creator_subscriptions_tweet_preview_api_enabled": True,
+    "responsive_web_graphql_timeline_navigation_enabled": True,
+}
+
+USER_BY_SCREEN_NAME_FIELD_TOGGLES = {
+    "withPayments": False,
+    "withAuxiliaryUserLabels": True,
+}
+
+
+class WebClientRequest(NamedTuple):
+    features: dict
+    field_toggles: dict
+    cursor_after: str | None  # the variable the web client puts a page's cursor right after
+
+
+WEB_CLIENT_REQUESTS = {
+    "TweetDetail": WebClientRequest(
+        TWEET_DETAIL_FEATURES, TWEET_DETAIL_FIELD_TOGGLES, "focalTweetId"
+    ),
+    "UserTweets": WebClientRequest(USER_TWEETS_FEATURES, USER_TWEETS_FIELD_TOGGLES, "count"),
+    "UserByScreenName": WebClientRequest(
+        USER_BY_SCREEN_NAME_FEATURES, USER_BY_SCREEN_NAME_FIELD_TOGGLES, None
+    ),
+}
+
+
+def gql_params(queue: str, variables: dict, ft: dict | None = None) -> dict:
+    """One request's params: the operation's own web-client feature switches and field toggles
+    (WEB_CLIENT_REQUESTS), else the shared GQL_FEATURES; `ft` overrides single switches."""
+    spec = WEB_CLIENT_REQUESTS.get(queue)
+    features = {**(spec.features if spec else GQL_FEATURES), **(ft or {})}
+    params = {"variables": variables, "features": features}
+    if spec:
+        params["fieldToggles"] = dict(spec.field_toggles)
+    return params
+
+
+def _with_cursor(variables: dict, cursor: str, after: str | None) -> dict:
+    """`variables` with the page's `cursor`: right after `after` when it is one of them (the web client's place),
+    else where the cursor already is or at the end."""
+    if after is None or after not in variables:
+        return {**variables, "cursor": cursor}
+    result = {}
+    for key, value in variables.items():
+        if key != "cursor":
+            result[key] = value
+        if key == after:
+            result["cursor"] = cursor
+    return result
+
 
 KV = dict | None
 TrendId = Literal["trending", "news", "sport", "entertainment"] | str
@@ -265,7 +426,7 @@ class API:
         queue, cur, cnt, active = op.split("/")[-1], None, 0, True
         requests = 0
         kv = {**kv}
-        ft = dict(features) if features is not None else {**GQL_FEATURES, **(ft or {})}
+        spec = WEB_CLIENT_REQUESTS.get(queue)
         seen_cursors: set[str] = set()
         seen_pages: set[tuple[str, ...]] = set()
         empty_pages = 0
@@ -277,9 +438,12 @@ class API:
                 if max_pages is not None and requests >= max_pages:
                     return
                 requests += 1
-                params = {"variables": kv, "features": ft}
                 if cur is not None:
-                    params["variables"]["cursor"] = cur
+                    kv = _with_cursor(kv, cur, spec.cursor_after if spec else None)
+                if features is None:
+                    params = gql_params(queue, kv, ft)
+                else:
+                    params = {"variables": kv, "features": dict(features)}
                 if queue == "ListLatestTweetsTimeline":
                     params["fieldToggles"] = {"withArticleRichContentState": False}
                 if queue in ("UserMedia",):
@@ -333,12 +497,11 @@ class API:
         ft: dict | None = None,
         gql_url: str = GQL_URL,
     ):
-        ft = ft or {}
         queue = op.split("/")[-1]
         async with QueueClient(
             self.pool, queue, self.debug, proxy=self.proxy, impersonate=self.impersonate
         ) as client:
-            params = {"variables": {**kv}, "features": {**GQL_FEATURES, **ft}}
+            params = gql_params(queue, {**kv}, ft)
             return await client.get(f"{gql_url}/{op}", params=encode_params(params))
 
     # search
@@ -425,8 +588,8 @@ class API:
 
     async def user_by_login_raw(self, login: str, kv: KV = None):
         op = OP_UserByScreenName
-        kv = {"screen_name": login, "withSafetyModeUserFields": True, **(kv or {})}
-        return await self._gql_item(op, kv, USER_BY_SCREEN_NAME_FEATURES)
+        kv = {"screen_name": login, "withGrokTranslatedBio": True, **(kv or {})}
+        return await self._gql_item(op, kv)
 
     async def user_by_login(self, login: str, kv: KV = None) -> User | None:
         rep = await self.user_by_login_raw(login, kv=kv)
@@ -438,13 +601,13 @@ class API:
         op = OP_TweetDetail
         kv = {
             "focalTweetId": str(twid),
-            "with_rux_injections": True,
+            "with_rux_injections": False,
+            "rankingMode": "Relevance",
             "includePromotedContent": True,
             "withCommunity": True,
             "withQuickPromoteEligibilityTweetFields": True,
             "withBirdwatchNotes": True,
             "withVoice": True,
-            "withV2Timeline": True,
             **(kv or {}),
         }
         return await self._gql_item(op, kv)
@@ -461,13 +624,13 @@ class API:
         kv = {
             "focalTweetId": str(twid),
             "referrer": "tweet",
-            "with_rux_injections": True,
+            "with_rux_injections": False,
+            "rankingMode": "Relevance",
             "includePromotedContent": True,
             "withCommunity": True,
             "withQuickPromoteEligibilityTweetFields": True,
             "withBirdwatchNotes": True,
             "withVoice": True,
-            "withV2Timeline": True,
             **(kv or {}),
         }
         async with aclosing(
@@ -572,7 +735,6 @@ class API:
             "includePromotedContent": True,
             "withQuickPromoteEligibilityTweetFields": True,
             "withVoice": True,
-            "withV2Timeline": True,
             **(kv or {}),
         }
         async with aclosing(self._gql_items(op, kv, limit=limit)) as gen:

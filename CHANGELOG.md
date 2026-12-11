@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.23.17 - 2026-12-11
+
+- `TweetDetail`, `UserTweets` and `UserByScreenName` go exactly as the x.com web client of 2026-12-11 sends them
+  (`tests/browser_capture`: a browser capture of 2026-11-20 brought to that client): current queryIds, each
+  operation's own feature switches in the web client's order instead of the shared `GQL_FEATURES` (UserByScreenName
+  sent 43 switches where the web client sends 12), its field toggles (none were sent), and its variables:
+  `with_rux_injections` false and `rankingMode` on TweetDetail, `withGrokTranslatedBio` on UserByScreenName, no
+  `withV2Timeline` or `withSafetyModeUserFields`. A later page's cursor goes where the web client puts it (after
+  `focalTweetId`, after `count`). `twscrape.api.gql_params` builds these params; `_gql_item` and the signed control
+  read use it too, so a single page sends the same request as the paging path. Other operations are unchanged.
+- API calls of a logged-in session (an `auth_token` cookie) send `x-twitter-auth-type: OAuth2Session`, as the web
+  client does; cookie accounts sent it only after a login flow.
+- The referer names the page a call belongs to (x.com's referrer policy `strict-origin-when-cross-origin` sends the
+  full page URL to x.com itself): the profile for `UserByScreenName`, and inside `twscrape.referer_page(url)` the
+  caller's page, e.g. a tweet's page for its TweetDetail. Without one it stays the home page.
+- `scripts/check_web_client_parity.py` compares these operations with today's web client (public pages only, no
+  account): queryIds, feature switch names and order, field toggle names. It writes a JSON report and exits 1 on a
+  difference, for a scheduled check.
+
 ## v0.23.16 - 2026-11-25
 
 - An HTTP 200 `SearchTimeline` answer with X's closed suspended-user gate (`(-1) InvalidArgument: ProductDisabled:

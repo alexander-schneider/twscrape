@@ -145,5 +145,8 @@ class Account(JSONTrait):
 
         if "ct0" in client.cookies:
             client.headers["x-csrf-token"] = client.cookies["ct0"]
+        # The web client sends this on every API call while it is logged in.
+        if "auth_token" in client.cookies:
+            client.headers["x-twitter-auth-type"] = "OAuth2Session"
 
         return client
