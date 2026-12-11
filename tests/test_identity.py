@@ -6,7 +6,11 @@ Ways this can fail, covered below:
   user agent and the TLS fingerprint disagree;
 - the impersonated client drops cookies, the csrf header, the bearer token or JSON bodies, or does not store
   cookies X sets;
-- the x-client-transaction-id page fetch uses a different fingerprint than the API requests.
+- the x-client-transaction-id page fetch uses a different fingerprint than the API requests;
+- a logged-in session's API calls lack `x-twitter-auth-type: OAuth2Session`, which the web client sends whenever
+  it is logged in, or a session without auth_token sends it;
+- an API call names the home page as its referer where the web client names the page it sits on (the web client's
+  referrer policy strict-origin-when-cross-origin sends the full URL to x.com itself).
 """
 
 import json
@@ -152,6 +156,39 @@ async def test_api_calls_look_like_the_web_clients_fetch_not_a_page_load(server,
     assert "origin" not in search
     assert post["origin"] == "https://x.com" and post["referer"] == "https://x.com/"
     assert (page["sec-fetch-mode"], page["sec-fetch-dest"]) == ("navigate", "document")
+
+
+async def test_a_logged_in_session_says_so_like_the_web_client(server, monkeypatch):
+    monkeypatch.delenv("TWS_PROXY", raising=False)
+    guest = _account()
+    guest.cookies = {}
+    async with _account().make_client(impersonate="chrome") as client:
+        await client.get(f"{server}/i/api/graphql/x/UserTweets", params={"variables": "{}"})
+    async with guest.make_client(impersonate="chrome") as client:
+        await client.get(f"{server}/i/api/graphql/x/UserTweets", params={"variables": "{}"})
+
+    logged_in, logged_out = (request["headers"] for request in _Recorder.seen)
+    assert logged_in["x-twitter-auth-type"] == "OAuth2Session"
+    assert "x-twitter-auth-type" not in logged_out
+
+
+async def test_api_calls_name_the_page_they_belong_to(server, monkeypatch):
+    from twscrape import referer_page
+
+    monkeypatch.delenv("TWS_PROXY", raising=False)
+    profile_vars = json.dumps({"screen_name": "some_one", "withGrokTranslatedBio": True})
+    async with _account().make_client(impersonate="chrome") as client:
+        await client.get(
+            f"{server}/i/api/graphql/x/UserByScreenName", params={"variables": profile_vars}
+        )
+        with referer_page("https://x.com/some_one/status/1"):
+            await client.get(f"{server}/i/api/graphql/x/TweetDetail", params={"variables": "{}"})
+        await client.get(f"{server}/i/api/graphql/x/TweetDetail", params={"variables": "{}"})
+
+    profile, tweet, unknown = (request["headers"]["referer"] for request in _Recorder.seen)
+    assert profile == "https://x.com/some_one"
+    assert tweet == "https://x.com/some_one/status/1"
+    assert unknown == "https://x.com/"
 
 
 # Fake proxy credentials; a leak shows up as these strings in a log line or an exception text.

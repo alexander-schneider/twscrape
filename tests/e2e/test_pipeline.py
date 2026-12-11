@@ -69,7 +69,7 @@ async def test_reader_searches_unique_posts_and_fetches_direct_replies(pipeline)
     assert [(request["method"], request["path"]) for request in wire.requests] == [
         ("GET", "/i/api/graphql/vLHjqbDv7TPFMBkIIO1nOA/SearchTimeline"),
         ("GET", "/i/api/graphql/vLHjqbDv7TPFMBkIIO1nOA/SearchTimeline"),
-        ("GET", "/i/api/graphql/dQDdKtt882nl-Km98FJGSQ/TweetDetail"),
+        ("GET", "/i/api/graphql/JSFuBgYJEe9FMyB4P9XwwA/TweetDetail"),
     ]
     assert wire.requests[0]["payload"]["variables"]["rawQuery"] == "hello lang:en"
     assert wire.requests[1]["payload"]["variables"]["cursor"] == "next"

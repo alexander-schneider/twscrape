@@ -548,17 +548,15 @@ class QueueClient:
         and UserTweets with 200 also for a random or missing x-client-transaction-id, so this read does not
         detect a broken signature; tests/test_xclid_browser_vectors.py guards the signature instead.
         """
-        from .api import GQL_FEATURES, GQL_URL, OP_UserByScreenName, USER_BY_SCREEN_NAME_FEATURES
+        from .api import GQL_URL, OP_UserByScreenName, gql_params
         from .utils import encode_params
 
         ctx = self.ctx
         if ctx is None:
             return False
         url = f"{GQL_URL}/{OP_UserByScreenName}"
-        params = {
-            "variables": {"screen_name": CONTROL_SCREEN_NAME, "withSafetyModeUserFields": True},
-            "features": {**GQL_FEATURES, **USER_BY_SCREEN_NAME_FEATURES},
-        }
+        variables = {"screen_name": CONTROL_SCREEN_NAME, "withGrokTranslatedBio": True}
+        params = gql_params("UserByScreenName", variables)
         try:
             gen = await XClIdGenStore.get(ctx.acc, proxy=self.proxy, impersonate=self.impersonate)
             hdr = {"x-client-transaction-id": gen.calc("GET", urlparse(url).path)}
