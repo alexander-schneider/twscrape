@@ -16,6 +16,7 @@ Ways this can fail, covered below:
 
 import json
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -85,8 +86,8 @@ def sent(monkeypatch):
         async def __aexit__(self, *args):
             return None
 
-        async def get(self, url, params=None, headers=None):
-            calls.append((url, params))
+        async def get(self, url: str, params: dict | None = None, headers=None):
+            calls.append((url, params or {}))
             return _Response(pages.pop(0) if pages else _page())
 
         async def post(self, url, json=None):
@@ -97,7 +98,8 @@ def sent(monkeypatch):
     return calls_and_pages
 
 
-def _assert_web_client_request(url: str, params: dict, capture: dict, variables: dict) -> None:
+def _assert_web_client_request(call: tuple[str, dict], capture: dict, variables: dict) -> None:
+    url, params = call
     assert url.endswith(capture["@path"].split("/graphql/", 1)[1])
     assert list(params) == ["variables", "features", "fieldToggles"]
     sent_variables = json.loads(params["variables"])
@@ -117,10 +119,10 @@ async def test_tweet_replies_send_the_web_clients_tweet_detail(api_mock: API, se
 
     assert len(calls) == 2
     first = _with(capture["variables"], focalTweetId="1999", referrer="tweet")
-    _assert_web_client_request(*calls[0], capture, first)
+    _assert_web_client_request(calls[0], capture, first)
     # The web client puts the cursor right after focalTweetId.
     _assert_web_client_request(
-        *calls[1], capture, _with(first, after="focalTweetId", cursor="more-1")
+        calls[1], capture, _with(first, after="focalTweetId", cursor="more-1")
     )
 
 
@@ -132,7 +134,7 @@ async def test_tweet_details_send_the_web_clients_tweet_detail(api_mock: API, se
 
     # A tweet opened directly: the web client has no referrer to send.
     variables = {k: v for k, v in capture["variables"].items() if k != "referrer"}
-    _assert_web_client_request(*calls[0], capture, _with(variables, focalTweetId="1999"))
+    _assert_web_client_request(calls[0], capture, _with(variables, focalTweetId="1999"))
 
 
 async def test_user_tweets_send_the_web_clients_user_tweets(api_mock: API, sent):
@@ -144,9 +146,9 @@ async def test_user_tweets_send_the_web_clients_user_tweets(api_mock: API, sent)
 
     assert len(calls) == 2
     first = _with(capture["variables"], userId="42")
-    _assert_web_client_request(*calls[0], capture, first)
+    _assert_web_client_request(calls[0], capture, first)
     # The web client puts the cursor right after count.
-    _assert_web_client_request(*calls[1], capture, _with(first, after="count", cursor="next-1"))
+    _assert_web_client_request(calls[1], capture, _with(first, after="count", cursor="next-1"))
 
 
 async def test_one_user_tweets_page_through_gql_item_sends_the_same_request(api_mock: API, sent):
@@ -158,7 +160,7 @@ async def test_one_user_tweets_page_through_gql_item_sends_the_same_request(api_
 
     await api_mock._gql_item(api_module.OP_UserTweets, dict(variables))
 
-    _assert_web_client_request(*calls[0], capture, variables)
+    _assert_web_client_request(calls[0], capture, variables)
 
 
 async def test_user_by_login_sends_the_web_clients_user_by_screen_name(api_mock: API, sent):
@@ -168,7 +170,7 @@ async def test_user_by_login_sends_the_web_clients_user_by_screen_name(api_mock:
     await api_mock.user_by_login_raw("someone")
 
     _assert_web_client_request(
-        *calls[0], capture, _with(capture["variables"], screen_name="someone")
+        calls[0], capture, _with(capture["variables"], screen_name="someone")
     )
 
 
@@ -178,21 +180,21 @@ async def test_the_signed_control_read_sends_the_web_clients_user_by_screen_name
     from twscrape.queue_client import CONTROL_SCREEN_NAME, QueueClient
 
     capture = _capture("user_by_screen_name")
-    calls = []
+    calls: list[tuple[str, dict]] = []
 
     class FakeClient:
-        async def get(self, url, params=None, headers=None):
-            calls.append((url, params))
+        async def get(self, url: str, params: dict | None = None, headers=None):
+            calls.append((url, params or {}))
             return SimpleNamespace(status_code=500, json=lambda: {})
 
     client = QueueClient.__new__(QueueClient)
-    client.ctx = SimpleNamespace(acc=SimpleNamespace(username="u1"), clt=FakeClient())
+    client.ctx = cast(Any, SimpleNamespace(acc=SimpleNamespace(username="u1"), clt=FakeClient()))
     client.proxy = client.impersonate = None
 
     await client._signed_control_succeeds()
 
     _assert_web_client_request(
-        *calls[0], capture, _with(capture["variables"], screen_name=CONTROL_SCREEN_NAME)
+        calls[0], capture, _with(capture["variables"], screen_name=CONTROL_SCREEN_NAME)
     )
 
 
