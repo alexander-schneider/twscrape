@@ -6,7 +6,8 @@ search can fail, covered below:
 - it stops at the page scripts and raises "Couldn't get XClientTxId indices" for accounts served x-web;
 - it takes the first chunk with a single `(a[N], 16)` match, which an unrelated large chunk can have, and signs with
   wrong indices that X answers with an empty 404;
-- it follows imports without limit and downloads the whole bundle.
+- it follows imports without limit and downloads the whole bundle;
+- an entry with more static imports than the asset budget leaves no budget for the signing chunk one of them loads.
 """
 
 import httpx
@@ -61,6 +62,20 @@ async def test_a_chunk_with_one_index_is_not_the_signing_chunk():
     async with _client(routes, requested) as client:
         assert await xclid.parse_anim_idx(PAGE, client) == [3, 7, 1]
     assert f"{BASE}/assets/Plain.js" not in requested
+
+
+async def test_signing_chunk_found_when_the_entry_imports_more_chunks_than_the_budget():
+    # The x-web build served on 2026-12-12 has an entry with 40 static imports: following them used up the whole
+    # asset budget, and the signing chunk that one of them loads was never fetched.
+    requested: list[str] = []
+    chunks = [f"{BASE}/assets/S{i:02d}.js" for i in range(xclid.MAX_IMPORTED_ASSETS + 8)]
+    routes = {ENTRY: "".join(f'import"./assets/S{i:02d}.js";' for i in range(len(chunks)))}
+    routes.update({url: "" for url in chunks})
+    routes[chunks[3]] = "function f(){return import(`./Sg_9x.js`).then(e=>e.default())}"
+    routes[f"{BASE}/assets/Sg_9x.js"] = SIGN_JS
+    async with _client(routes, requested) as client:
+        assert await xclid.parse_anim_idx(PAGE, client) == [3, 7, 1]
+    assert len(requested) <= 2 + xclid.MAX_IMPORTED_ASSETS
 
 
 async def test_import_depth_is_limited():

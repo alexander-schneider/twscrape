@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.23.18 - 2026-12-12
+
+- The x-client-transaction-id signer starts again for accounts served the x-web build of 2026-12-12. Its page
+  entry has 40 static imports; following them used up the whole asset budget (`MAX_IMPORTED_ASSETS`, 32), so the
+  signing chunk that one of them loads with `import(x).then(m => m.default())` was never fetched and every request
+  of the account failed with `XClIdParseError: Couldn't get XClientTxId indices`. Such default-called imports now
+  have their own budget (`MAX_DEFAULT_IMPORTS`, 16).
+
 ## v0.23.17 - 2026-12-11
 
 - `TweetDetail`, `UserTweets` and `UserByScreenName` go exactly as the x.com web client of 2026-12-11 sends them
