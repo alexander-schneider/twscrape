@@ -474,7 +474,10 @@ DEFAULT_IMPORT_RE = re.compile(
     r"""\bimport\(\s*(["'`])([\w./-]+\.js)\1\s*\)\.then\(\s*\(?(\w+)\)?\s*=>\s*\3\.default\(\)"""
 )
 MAX_IMPORT_DEPTH = 2  # static import hops followed from the page scripts
-MAX_IMPORTED_ASSETS = 32  # chunks fetched beyond the page scripts
+MAX_IMPORTED_ASSETS = 32  # static-import chunks fetched beyond the page scripts
+# Default-called lazy imports (the signing chunk's shape) have their own budget: an entry with more static imports
+# than MAX_IMPORTED_ASSETS must not leave none for the chunk one of them loads (x-web build of 2026-12-12).
+MAX_DEFAULT_IMPORTS = 16
 # The signing chunk carries several `(a[N], 16)` indices; an unrelated large chunk can match once.
 MIN_SIGNING_INDICES = 2
 
@@ -494,6 +497,7 @@ async def parse_anim_idx(text: str, clt: httpx.AsyncClient | None = None) -> lis
 
     last_error: Exception | None = None
     seen, level, budget = set(scripts), scripts, MAX_IMPORTED_ASSETS
+    default_budget = MAX_DEFAULT_IMPORTS
 
     async def fetch_indices(url: str) -> list[int] | None:
         nonlocal last_error
@@ -533,10 +537,10 @@ async def parse_anim_idx(text: str, clt: httpx.AsyncClient | None = None) -> lis
             ]
 
         for url in dict.fromkeys(default_imports):
-            if url in seen or not _is_allowed_script_url(url) or budget <= 0:
+            if url in seen or not _is_allowed_script_url(url) or default_budget <= 0:
                 continue
             seen.add(url)
-            budget -= 1
+            default_budget -= 1
             items = await fetch_indices(url)
             if items:
                 return items
