@@ -903,6 +903,40 @@ def parse_user(rep: httpx.Response) -> User | None:
         return None
 
 
+def _parse_by_ids(rep: httpx.Response | dict, path: str, ids: list[int], parse, sent: set[str]):
+    # Both lookups answer one entry per requested ID, in request order: {} when X has nothing, an "...Unavailable"
+    # result when it does not show it. A sent item that can't be parsed, or another item in its place, must not read
+    # as "X has nothing".
+    res = rep if isinstance(rep, dict) else rep.json()
+    entries = get_or(res, path, None) or []
+    if len(entries) != len(ids):
+        raise ParseDriftError(f"X answered {len(entries)} entries for {len(ids)} IDs")
+
+    docs = []
+    for id_, entry in zip(ids, entries):
+        doc = next((x for x in parse(id_, entry) if x.id == int(id_)), None)
+        if doc is None and get_or(entry or {}, "result.__typename", None) in sent:
+            raise ParseDriftError(f"Failed to parse the entry of ID {id_}")
+        docs.append(doc)
+    return docs
+
+
+def parse_tweets_by_ids(rep: httpx.Response | dict, twids: list[int]) -> list[Tweet | None]:
+    def parse(twid: int, entry: dict):
+        # shaped as a timeline entry, so that a quoted or retweeted tweet stays part of its tweet
+        return parse_tweets({"entryId": f"tweet-{twid}", "tweet_results": entry})
+
+    kinds = {"Tweet", "TweetWithVisibilityResults"}
+    return _parse_by_ids(rep, "data.tweetResult", twids, parse, kinds)
+
+
+def parse_users_by_ids(rep: httpx.Response | dict, uids: list[int]) -> list[User | None]:
+    def parse(_: int, entry: dict):
+        return parse_users({"data": {"user": entry}})
+
+    return _parse_by_ids(rep, "data.users", uids, parse, {"User"})
+
+
 def parse_trend(rep: httpx.Response) -> Trend | None:
     try:
         docs = list(parse_trends(rep))

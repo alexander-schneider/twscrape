@@ -206,3 +206,46 @@ async def test_other_operations_keep_the_shared_feature_set(api_mock: API, sent)
     _, params = calls[0]
     assert list(params) == ["variables", "features"]
     assert json.loads(params["features"]) == api_module.GQL_FEATURES
+
+
+# The switches and toggles today's web client (2026-12-27) names for the two lookups by IDs: 40 of TweetDetail's 42,
+# and five for users.
+@pytest.mark.parametrize(
+    "method,path,variables,switches,toggles",
+    [
+        (
+            "tweets_by_ids_raw",
+            "yW_CmYWEKwaOpAEHpNSReg/TweetResultsByRestIds",
+            {
+                "tweetIds": ["20", "1999"],
+                "includePromotedContent": True,
+                "withBirdwatchNotes": True,
+                "withVoice": True,
+                "withCommunity": True,
+            },
+            40,
+            6,
+        ),
+        (
+            "users_by_ids_raw",
+            "ubfbnAM4qTlMTOYleYhXSg/UsersByRestIds",
+            {"userIds": ["20", "1999"]},
+            5,
+            None,
+        ),
+    ],
+)
+async def test_lookups_by_ids_send_their_own_switches(
+    api_mock: API, sent, method, path, variables, switches, toggles
+):
+    calls, _ = sent
+
+    await getattr(api_mock, method)([20, 1999])
+
+    ((url, params),) = calls
+    assert url.endswith(f"/i/api/graphql/{path}")
+    assert json.loads(params["variables"]) == variables
+    assert len(json.loads(params["features"])) == switches
+    assert (
+        len(json.loads(params["fieldToggles"])) if toggles else params.get("fieldToggles")
+    ) == (toggles)

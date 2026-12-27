@@ -23,7 +23,16 @@ from .utils import print_table
 from .xclid import XClIdParseError
 
 PoolCommandHandler = Callable[[AccountsPool, argparse.Namespace], Awaitable[None]]
-ARG_NAMES = ("query", "tweet_id", "user_id", "username", "list_id", "trend_id")
+ARG_NAMES = (
+    "query",
+    "tweet_id",
+    "tweet_ids",
+    "user_id",
+    "user_ids",
+    "username",
+    "list_id",
+    "trend_id",
+)
 
 
 class CustomHelpFormatter(argparse.HelpFormatter):
@@ -123,9 +132,14 @@ POOL_COMMANDS: dict[str, PoolCommandHandler] = {
 }
 
 
-async def _print_api_response(fn: Callable, value: str | int, limit: int | None) -> None:
+async def _print_api_response(
+    fn: Callable, value: str | int | list[int], limit: int | None
+) -> None:
     if limit is None:
-        print(to_str(await fn(value)))
+        doc = await fn(value)
+        # users_by_ids, tweets_by_ids: one line per requested ID, in request order
+        for x in doc if isinstance(doc, list) else [doc]:
+            print(to_str(x))
         return
 
     async for doc in fn(value, limit=limit):
@@ -191,9 +205,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--debug", action="store_true", help="Enable debug mode")
     subparsers = p.add_subparsers(dest="command")
 
-    def c_one(name: str, msg: str, a_name: str, a_msg: str, a_type: type = str):
+    def c_one(
+        name: str, msg: str, a_name: str, a_msg: str, a_type: type = str, nargs: str | None = None
+    ):
         p = subparsers.add_parser(name, help=msg)
-        p.add_argument(a_name, help=a_msg, type=a_type)
+        p.add_argument(a_name, help=a_msg, type=a_type, nargs=nargs)
         p.add_argument("--raw", action="store_true", help="Print raw response")
         return p
 
@@ -233,9 +249,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     c_lim("search", "Search for tweets", "query", "Search query")
     c_one("tweet_details", "Get tweet details", "tweet_id", "Tweet ID", int)
+    c_one("tweets_by_ids", "Get tweets by IDs", "tweet_ids", "Tweet IDs", int, nargs="+")
     c_lim("tweet_replies", "Get replies  of a tweet", "tweet_id", "Tweet ID", int)
     c_lim("retweeters", "Get retweeters of a tweet", "tweet_id", "Tweet ID", int)
     c_one("user_by_id", "Get user data by ID", "user_id", "User ID", int)
+    c_one("users_by_ids", "Get users by IDs", "user_ids", "User IDs", int, nargs="+")
     c_one("user_by_login", "Get user data by username", "username", "Username")
     c_lim("following", "Get user following", "user_id", "User ID", int)
     c_lim("followers", "Get user followers", "user_id", "User ID", int)

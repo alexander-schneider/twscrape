@@ -5,7 +5,17 @@ from httpx import Response
 
 from .accounts_pool import AccountsPool
 from .logger import logger, set_log_level
-from .models import Tweet, User, parse_trends, parse_tweet, parse_tweets, parse_user, parse_users
+from .models import (
+    Tweet,
+    User,
+    parse_trends,
+    parse_tweet,
+    parse_tweets,
+    parse_tweets_by_ids,
+    parse_user,
+    parse_users,
+    parse_users_by_ids,
+)
 from .queue_client import QueueClient
 from .utils import encode_params, find_obj, get_by_path
 
@@ -25,6 +35,8 @@ OP_UserCreatorSubscriptions = "Qxe_gd-ZvdofnzSL8Ngzpw/UserCreatorSubscriptions"
 OP_UserMedia = "VyudDWQnr9vJNw7GasFz2g/UserMedia"
 OP_Bookmarks = "iblrFnKr6PZUR-dWpfXG6g/Bookmarks"
 OP_GenericTimelineById = "ee4dBLWL8a8qg6n19m1htQ/GenericTimelineById"
+OP_TweetResultsByRestIds = "yW_CmYWEKwaOpAEHpNSReg/TweetResultsByRestIds"
+OP_UsersByRestIds = "ubfbnAM4qTlMTOYleYhXSg/UsersByRestIds"
 
 GQL_URL = "https://x.com/i/api/graphql"
 PUBLIC_GQL_URL = "https://api.x.com/graphql"
@@ -244,6 +256,67 @@ USER_BY_SCREEN_NAME_FIELD_TOGGLES = {
     "withAuxiliaryUserLabels": True,
 }
 
+# The two lookups by IDs, with the switches the web client of 2026-12-27 names for them.
+TWEETS_BY_IDS_FEATURES = {
+    "creator_subscriptions_tweet_preview_api_enabled": True,
+    "premium_content_api_read_enabled": False,
+    "communities_web_enable_tweet_community_results_fetch": True,
+    "c9s_tweet_anatomy_moderator_badge_enabled": True,
+    "responsive_web_grok_analyze_button_fetch_trends_enabled": False,
+    "responsive_web_grok_analyze_post_followups_enabled": True,
+    "rweb_cashtags_composer_attachment_enabled": True,
+    "responsive_web_jetfuel_frame": True,
+    "rweb_sports_post_context_enabled": True,
+    "x_elections_post_context_enabled": True,
+    "responsive_web_grok_share_attachment_enabled": True,
+    "responsive_web_grok_annotations_enabled": True,
+    "articles_preview_enabled": True,
+    "responsive_web_edit_tweet_api_enabled": True,
+    "rweb_conversational_replies_downvote_enabled": False,
+    "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+    "view_counts_everywhere_api_enabled": True,
+    "longform_notetweets_consumption_enabled": True,
+    "responsive_web_twitter_article_tweet_consumption_enabled": True,
+    "content_disclosure_indicator_enabled": True,
+    "content_disclosure_ai_generated_indicator_enabled": True,
+    "responsive_web_grok_show_grok_translated_post": True,
+    "responsive_web_grok_analysis_button_from_backend": True,
+    "post_ctas_fetch_enabled": True,
+    "freedom_of_speech_not_reach_fetch_enabled": True,
+    "standardized_nudges_misinfo": True,
+    "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+    "rweb_cashtags_enabled": True,
+    "longform_notetweets_rich_text_read_enabled": True,
+    "longform_notetweets_inline_media_enabled": False,
+    "profile_label_improvements_pcf_label_in_post_enabled": True,
+    "responsive_web_profile_redirect_enabled": True,
+    "rweb_tipjar_consumption_enabled": False,
+    "verified_phone_label_enabled": False,
+    "responsive_web_nested_quote_preview_enabled": True,
+    "responsive_web_grok_image_annotation_enabled": True,
+    "responsive_web_grok_imagine_annotation_enabled": True,
+    "responsive_web_made_on_x_label_enabled": False,
+    "responsive_web_grok_community_note_auto_translation_is_enabled": True,
+    "responsive_web_graphql_timeline_navigation_enabled": True,
+}
+
+TWEETS_BY_IDS_FIELD_TOGGLES = {
+    "withArticleRichContentState": True,
+    "withArticlePlainText": False,
+    "withArticleSummaryText": True,
+    "withArticleVoiceOver": True,
+    "withGrokAnalyze": False,
+    "withDisallowedReplyControls": False,
+}
+
+USERS_BY_IDS_FEATURES = {
+    "profile_label_improvements_pcf_label_in_post_enabled": True,
+    "responsive_web_profile_redirect_enabled": True,
+    "rweb_tipjar_consumption_enabled": False,
+    "verified_phone_label_enabled": False,
+    "responsive_web_graphql_timeline_navigation_enabled": True,
+}
+
 
 class WebClientRequest(NamedTuple):
     features: dict
@@ -259,6 +332,10 @@ WEB_CLIENT_REQUESTS = {
     "UserByScreenName": WebClientRequest(
         USER_BY_SCREEN_NAME_FEATURES, USER_BY_SCREEN_NAME_FIELD_TOGGLES, None
     ),
+    "TweetResultsByRestIds": WebClientRequest(
+        TWEETS_BY_IDS_FEATURES, TWEETS_BY_IDS_FIELD_TOGGLES, None
+    ),
+    "UsersByRestIds": WebClientRequest(USERS_BY_IDS_FEATURES, {}, None),
 }
 
 
@@ -268,7 +345,7 @@ def gql_params(queue: str, variables: dict, ft: dict | None = None) -> dict:
     spec = WEB_CLIENT_REQUESTS.get(queue)
     features = {**(spec.features if spec else GQL_FEATURES), **(ft or {})}
     params = {"variables": variables, "features": features}
-    if spec:
+    if spec and spec.field_toggles:
         params["fieldToggles"] = dict(spec.field_toggles)
     return params
 
@@ -584,6 +661,18 @@ class API:
         rep = await self.user_by_id_raw(uid, kv=kv)
         return parse_user(rep) if rep else None
 
+    # users_by_ids
+
+    async def users_by_ids_raw(self, uids: list[int], kv: KV = None):
+        kv = {"userIds": [str(x) for x in uids], **(kv or {})}
+        return await self._gql_item(OP_UsersByRestIds, kv)
+
+    async def users_by_ids(self, uids: list[int], kv: KV = None) -> list[User | None] | None:
+        """The users of `uids` in one request, in that order; None in a user's place means X has no such user, or
+        suspended or deactivated it. None instead of the list: no account was available."""
+        rep = await self.users_by_ids_raw(uids, kv=kv)
+        return parse_users_by_ids(rep, uids) if rep else None
+
     # user_by_login
 
     async def user_by_login_raw(self, login: str, kv: KV = None):
@@ -615,6 +704,25 @@ class API:
     async def tweet_details(self, twid: int, kv: KV = None) -> Tweet | None:
         rep = await self.tweet_details_raw(twid, kv=kv)
         return parse_tweet(rep, twid) if rep else None
+
+    # tweets_by_ids
+
+    async def tweets_by_ids_raw(self, twids: list[int], kv: KV = None):
+        kv = {
+            "tweetIds": [str(x) for x in twids],
+            "includePromotedContent": True,
+            "withBirdwatchNotes": True,
+            "withVoice": True,
+            "withCommunity": True,
+            **(kv or {}),
+        }
+        return await self._gql_item(OP_TweetResultsByRestIds, kv)
+
+    async def tweets_by_ids(self, twids: list[int], kv: KV = None) -> list[Tweet | None] | None:
+        """The tweets of `twids` in one request, in that order; None in a tweet's place means X has no such tweet or
+        does not show it. None instead of the list: no account was available."""
+        rep = await self.tweets_by_ids_raw(twids, kv=kv)
+        return parse_tweets_by_ids(rep, twids) if rep else None
 
     # tweet_replies
     # note: uses same op as tweet_details, see: https://github.com/vladkens/twscrape/issues/104
