@@ -1,6 +1,7 @@
 import json
 import os
 from copy import deepcopy
+from pathlib import Path
 from typing import Callable
 
 import pytest
@@ -23,6 +24,7 @@ from twscrape.models import (
     parse_user,
     parse_users,
 )
+from twscrape.utils import find_obj, get_or
 
 BASE_DIR = os.path.dirname(__file__)
 DATA_DIR = os.path.join(BASE_DIR, "mocked-data")
@@ -1230,3 +1232,66 @@ def test_real_tweet_dates_still_trigger_parse_drift(tmp_path, monkeypatch):
     with pytest.raises(ParseDriftError, match="10 item failures") as exc_info:
         list(parse_tweets({"data": {"tweets": tweets}}))
     assert isinstance(exc_info.value.__cause__, ValueError)
+
+
+# TweetResultsByRestIds and UsersByRestIds, recorded by upstream (vladkens/twscrape#399, #369). Tweets: normal, not
+# found ({}), a protected account's (TweetUnavailable) and one with limited replies (TweetWithVisibilityResults).
+# Users: normal, not found, suspended and deactivated (UserUnavailable).
+TWEETS_BY_IDS = [1864142818312171743, 1, 2128478898719441321, 2127787201865949275]
+USERS_BY_IDS = [44196397, 49074665, 429952163, 68001309]
+LOOKUPS_BY_IDS = [
+    ("tweets_by_ids", "_tweets_by_ids_states", "tweetResult", TWEETS_BY_IDS, [0, 3]),
+    ("users_by_ids", "_users_by_ids_states", "users", USERS_BY_IDS, [0]),
+]
+
+
+@pytest.mark.parametrize("method,file,key,ids,found", LOOKUPS_BY_IDS)
+async def test_lookup_by_ids_keeps_request_order(method, file, key, ids, found):
+    api = API()
+    mock_rep(getattr(api, f"{method}_raw"), file)
+
+    docs = await getattr(api, method)(ids)
+
+    assert [doc.id if doc else None for doc in docs] == [
+        id_ if i in found else None for i, id_ in enumerate(ids)
+    ]
+
+
+@pytest.mark.parametrize("method,file,key,ids,found", LOOKUPS_BY_IDS)
+@pytest.mark.parametrize("broken", ["unparsable", "other_item", "missing_entry", "no_data"])
+async def test_lookup_by_ids_never_reads_a_broken_answer_as_missing(
+    monkeypatch, method, file, key, ids, found, broken
+):
+    monkeypatch.setattr(models_module, "_write_dump", lambda *args: None)
+    raw = fake_rep(file).json()
+    entries = raw["data"][key]
+    if broken == "unparsable":
+        entries[0]["result"].pop("legacy" if key == "tweetResult" else "core")
+    elif broken == "other_item":
+        entries[1] = deepcopy(entries[0])
+    elif broken == "missing_entry":
+        entries.pop()
+    else:
+        raw["data"] = {}
+    api = API()
+
+    async def answer(*args, **kwargs):
+        return raw
+
+    monkeypatch.setattr(api, f"{method}_raw", answer)
+    with pytest.raises(models_module.ParseDriftError):
+        await getattr(api, method)(ids)
+
+
+def test_tweets_by_ids_keeps_a_quoted_tweet_inside_its_tweet():
+    page = json.loads((Path(__file__).parent / "mocked-data" / "raw_user_tweets.json").read_text())
+    entry = find_obj(page, lambda x: bool(get_or(x, "tweet_results.result.quoted_status_result")))
+    assert entry is not None
+    twid = int(entry["tweet_results"]["result"]["rest_id"])
+
+    docs = models_module.parse_tweets_by_ids(
+        {"data": {"tweetResult": [entry["tweet_results"]]}}, [twid]
+    )
+
+    assert docs[0] is not None and docs[0].id == twid
+    assert docs[0].quotedTweet is not None and docs[0].quotedTweet.id != twid

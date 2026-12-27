@@ -256,3 +256,16 @@ def test_run_exits_on_service_unavailable_error(monkeypatch):
 
     with pytest.raises(SystemExit, match="1"):
         cli.run()
+
+
+async def test_lookup_by_ids_prints_one_line_per_id(monkeypatch, capsys):
+    async def lookup(ids):
+        assert ids == [20, 21]
+        return [None, None]
+
+    args = cli.build_parser().parse_args(["tweets_by_ids", "20", "21"])
+    monkeypatch.setattr(cli, "API", lambda *a, **kw: SimpleNamespace(tweets_by_ids=lookup))
+
+    await cli.main(args)
+
+    assert capsys.readouterr().out.splitlines() == [cli.to_str(None)] * 2

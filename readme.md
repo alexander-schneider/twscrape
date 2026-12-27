@@ -81,6 +81,7 @@ to collect a generator, or consume it with `async for`.
 | --- | --- |
 | Search tweets or people | `search`, `search_user` |
 | Read a tweet or its replies | `tweet_details`, `tweet_replies` |
+| Read many tweets or users in one request | `tweets_by_ids`, `users_by_ids` |
 | Read users who retweeted | `retweeters` |
 | Look up a user | `user_by_login`, `user_by_id` |
 | Read account relationships | `followers`, `following`, `verified_followers`, `subscriptions` |
@@ -94,6 +95,7 @@ Other calls inside an async function:
 ```python
 user = await api.user_by_login("xdevelopers")
 tweet = await api.tweet_details(1649191520250245121)
+tweets = await api.tweets_by_ids([20, 1649191520250245121])  # in request order, None for a missing one
 replies = await gather(api.tweet_replies(1649191520250245121, limit=20))
 top = await gather(api.search("python", limit=20, kv={"product": "Top"}))
 ```
@@ -188,6 +190,7 @@ twscrape search --help
 twscrape search '$NVDA lang:en' --limit 20
 twscrape user_by_login xdevelopers
 twscrape tweet_details 1649191520250245121
+twscrape tweets_by_ids 20 1649191520250245121
 twscrape search 'python lang:en' --limit 20 --raw
 ```
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.24.0 - 2026-12-27
+
+- `tweets_by_ids` and `users_by_ids` (API and CLI) read many tweets or users in one request, in request order, with
+  `None` for one X does not have or show. Ported from upstream v0.22.0
+  ([#399](https://github.com/vladkens/twscrape/pull/399), [#369](https://github.com/vladkens/twscrape/pull/369), by
+  @Flaburgan). They send the feature switches today's web client names for `TweetResultsByRestIds` and
+  `UsersByRestIds`. An answer with another number of entries than IDs, and an item X sent that can't be parsed, raise
+  `ParseDriftError` instead of reading as "not found". One request with 100 IDs was answered in full for either; more
+  were not tried. Both need a logged-in account.
+
 ## v0.23.18 - 2026-12-12
 
 - The x-client-transaction-id signer starts again for accounts served the x-web build of 2026-12-12. Its page
