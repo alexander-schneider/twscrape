@@ -23,11 +23,11 @@ from .utils import encode_params, find_obj, get_by_path
 OP_SearchTimeline = "vLHjqbDv7TPFMBkIIO1nOA/SearchTimeline"
 OP_UserByRestId = "xvmVfRLmnr1alc5f2dib0Q/UserByRestId"
 OP_UserByScreenName = "AMIBMjtxEEATh4z8V9GtRg/UserByScreenName"
-OP_TweetDetail = "JSFuBgYJEe9FMyB4P9XwwA/TweetDetail"
+OP_TweetDetail = "lAupyVZsL-_LtGuRfwzAaQ/TweetDetail"
 OP_Followers = "JNyQdTISpzCkj_1fqxDvFg/Followers"
 OP_Following = "qGZZDF3mp91q7X22s3HxpA/Following"
 OP_Retweeters = "ROjiuYueotTnWoI8m2YaiQ/Retweeters"
-OP_UserTweets = "E7eWBVGTMe_rk9nrEymkCQ/UserTweets"
+OP_UserTweets = "mN2hRhHZqFTDnh7vOo1O7A/UserTweets"
 OP_UserTweetsAndReplies = "qUpkZU6eN8MbtQb7rC_pYg/UserTweetsAndReplies"
 OP_ListLatestTweetsTimeline = "1LE3u14FJjPZUHKFGzos2g/ListLatestTweetsTimeline"
 OP_BlueVerifiedFollowers = "u3PkPbg--arppBcwNbF1ig/BlueVerifiedFollowers"
@@ -127,12 +127,13 @@ SEARCH_TIMELINE_FEATURES = {
 }
 
 # TweetDetail, UserTweets and UserByScreenName go exactly as the x.com web client sends them
-# (tests/browser_capture: a browser capture of 2026-11-20 brought to the web client of 2026-12-11): each with its own
+# (tests/browser_capture: a browser capture of 2026-11-20 brought to the web client of 2026-12-27): each with its own
 # feature switches and field toggles in the web client's order, never merged with GQL_FEATURES, and the cursor of a
 # later page where the web client puts it. Any difference is a client fingerprint.
 TWEET_DETAIL_FEATURES = {
     "rweb_video_screen_enabled": False,
     "rweb_cashtags_enabled": True,
+    "responsive_web_jetfuel_supplementary_frame_enabled": False,
     "profile_label_improvements_pcf_label_in_post_enabled": True,
     "responsive_web_profile_redirect_enabled": True,
     "rweb_tipjar_consumption_enabled": False,
@@ -189,6 +190,7 @@ TWEET_DETAIL_FIELD_TOGGLES = {
 USER_TWEETS_FEATURES = {
     "rweb_video_screen_enabled": False,
     "rweb_cashtags_enabled": True,
+    "responsive_web_jetfuel_supplementary_frame_enabled": False,
     "profile_label_improvements_pcf_label_in_post_enabled": True,
     "responsive_web_profile_redirect_enabled": True,
     "rweb_tipjar_consumption_enabled": False,
@@ -217,7 +219,7 @@ USER_TWEETS_FEATURES = {
     "content_disclosure_ai_generated_indicator_enabled": True,
     "responsive_web_grok_show_grok_translated_post": True,
     "responsive_web_grok_analysis_button_from_backend": True,
-    "post_ctas_fetch_enabled": False,
+    "post_ctas_fetch_enabled": True,
     "freedom_of_speech_not_reach_fetch_enabled": True,
     "standardized_nudges_misinfo": True,
     "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,

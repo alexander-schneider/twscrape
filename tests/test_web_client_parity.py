@@ -208,7 +208,7 @@ async def test_other_operations_keep_the_shared_feature_set(api_mock: API, sent)
     assert json.loads(params["features"]) == api_module.GQL_FEATURES
 
 
-# The switches and toggles today's web client (2026-12-27) names for the two lookups by IDs: 40 of TweetDetail's 42,
+# The switches and toggles today's web client (2026-12-27) names for the two lookups by IDs: 40 of TweetDetail's 43,
 # and five for users.
 @pytest.mark.parametrize(
     "method,path,variables,switches,toggles",

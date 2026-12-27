@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.24.1 - 2026-12-27
+
+- `TweetDetail` and `UserTweets` go as the x.com web client of 2026-12-27 sends them: new queryIds and the new switch
+  `responsive_web_jetfuel_supplementary_frame_enabled` (off). `UserTweets` sends `post_ctas_fetch_enabled` on, like
+  `TweetDetail` and x.com's public page: one client sends one value for both.
+
 ## v0.24.0 - 2026-12-27
 
 - `tweets_by_ids` and `users_by_ids` (API and CLI) read many tweets or users in one request, in request order, with
