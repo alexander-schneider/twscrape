@@ -1,8 +1,8 @@
 {
- "source": "fa0311/twitter-openapi src/config/placeholder.json at 8933d0df012a (browser capture 2026-11-20), brought to the x.com web client of 2026-12-11 (responsive-web/client-web/main.5c6896a7263f0d9ba.js): new queryId; same feature switches and field toggles",
- "@path": "/i/api/graphql/JSFuBgYJEe9FMyB4P9XwwA/TweetDetail",
+ "source": "fa0311/twitter-openapi src/config/placeholder.json at 8933d0df012a (browser capture 2026-11-20), brought to the x.com web client of 2026-12-11 (responsive-web/client-web/main.5c6896a7263f0d9ba.js): new queryId; same feature switches and field toggles; brought to the web client of 2026-12-27 (main.b0524d472895dea6a.js): new queryId, responsive_web_jetfuel_supplementary_frame_enabled added, off as on x.com's public page",
+ "@path": "/i/api/graphql/lAupyVZsL-_LtGuRfwzAaQ/TweetDetail",
  "@method": "GET",
- "queryId": "JSFuBgYJEe9FMyB4P9XwwA",
+ "queryId": "lAupyVZsL-_LtGuRfwzAaQ",
  "variables": {
   "focalTweetId": "1349129669258448897",
   "referrer": "home",
@@ -17,6 +17,7 @@
  "features": {
   "rweb_video_screen_enabled": false,
   "rweb_cashtags_enabled": true,
+  "responsive_web_jetfuel_supplementary_frame_enabled": false,
   "profile_label_improvements_pcf_label_in_post_enabled": true,
   "responsive_web_profile_redirect_enabled": true,
   "rweb_tipjar_consumption_enabled": false,

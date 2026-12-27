@@ -1,8 +1,8 @@
 {
- "source": "fa0311/twitter-openapi src/config/placeholder.json at 8933d0df012a (browser capture 2026-11-20), brought to the x.com web client of 2026-12-11 (responsive-web/client-web/main.5c6896a7263f0d9ba.js): new queryId; x_elections_post_context_enabled, responsive_web_made_on_x_label_enabled added with TweetDetail's captured values; withPayments=false added to fieldToggles (fetchUserTweets sends it since)",
- "@path": "/i/api/graphql/E7eWBVGTMe_rk9nrEymkCQ/UserTweets",
+ "source": "fa0311/twitter-openapi src/config/placeholder.json at 8933d0df012a (browser capture 2026-11-20), brought to the x.com web client of 2026-12-11 (responsive-web/client-web/main.5c6896a7263f0d9ba.js): new queryId; x_elections_post_context_enabled, responsive_web_made_on_x_label_enabled added with TweetDetail's captured values; withPayments=false added to fieldToggles (fetchUserTweets sends it since); brought to the web client of 2026-12-27 (main.b0524d472895dea6a.js): new queryId, responsive_web_jetfuel_supplementary_frame_enabled added, off as on x.com's public page; post_ctas_fetch_enabled on, as on that page and in TweetDetail's capture (one client sends one value)",
+ "@path": "/i/api/graphql/mN2hRhHZqFTDnh7vOo1O7A/UserTweets",
  "@method": "GET",
- "queryId": "E7eWBVGTMe_rk9nrEymkCQ",
+ "queryId": "mN2hRhHZqFTDnh7vOo1O7A",
  "variables": {
   "userId": "44196397",
   "count": 40,
@@ -13,6 +13,7 @@
  "features": {
   "rweb_video_screen_enabled": false,
   "rweb_cashtags_enabled": true,
+  "responsive_web_jetfuel_supplementary_frame_enabled": false,
   "profile_label_improvements_pcf_label_in_post_enabled": true,
   "responsive_web_profile_redirect_enabled": true,
   "rweb_tipjar_consumption_enabled": false,
@@ -41,7 +42,7 @@
   "content_disclosure_ai_generated_indicator_enabled": true,
   "responsive_web_grok_show_grok_translated_post": true,
   "responsive_web_grok_analysis_button_from_backend": true,
-  "post_ctas_fetch_enabled": false,
+  "post_ctas_fetch_enabled": true,
   "freedom_of_speech_not_reach_fetch_enabled": true,
   "standardized_nudges_misinfo": true,
   "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": true,
